@@ -9,4 +9,4 @@ self.addEventListener('push',e=>e.waitUntil((async()=>{
   await self.registration.showNotification('Trulux',{body:text,icon:'icon-192.png',badge:'badge.png',tag:text,renotify:true});
   for(const w of await clients.matchAll({type:'window'}))w.postMessage('new');
 })()));
-self.addEventListener('notificationclick',e=>{e.notification.close();e.waitUntil((async()=>{const w=(await clients.matchAll({type:'window',includeUncontrolled:true}))[0];if(w){w.postMessage('new');return w.focus()}return clients.openWindow('./')})())});
+self.addEventListener('notificationclick',e=>{e.notification.close();e.waitUntil((async()=>{const w=(await clients.matchAll({type:'window',includeUncontrolled:true}))[0];if(w){const go=/^Weekly team report/.test(e.notification.body)?'report':'new';w.postMessage(go);return w.focus()}return clients.openWindow('./')})())});
