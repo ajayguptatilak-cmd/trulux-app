@@ -86,15 +86,23 @@ async function call(action,data={}){
     let d=data;if(save){const k=action+JSON.stringify(data);if(pend?.k!==k)pend={k,rid:Date.now().toString(36)+Math.random().toString(36).slice(2,12)};d={...data,rid:pend.rid}}
     let r;try{r=await raw(action,d)}catch(e){if(!save)throw e;await new Promise(o=>setTimeout(o,2500));r=await raw(action,d)}
     if(save)pend=null;
-    if(r.login){token=null;store.set('t',null);S=null;draw();return null}
+    if(r.login){forget();form=null;draw();return null}
     if(r.error){say(r.error);return null}
     return r;
   }catch{say(save?t('No answer from the internet. Press the same button again. It will not be saved twice.','इंटरनेट से जवाब नहीं आया। वही बटन फिर दबाएँ। दो बार save नहीं होगा।'):t('No internet. Try again.','इंटरनेट नहीं है। फिर से करें।'));return null}
   finally{$('#wait').hidden=true}
 }
+// Today's last answer is kept on the phone, so the app opens at once and refreshes behind. Gone at logout, and never used on another day.
+let saves=0;const today=()=>new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'});
+const stash=()=>{const{pin,token:_,...x}=S;store.set('s',JSON.stringify(x))},forget=()=>{token=null;S=null;store.set('t',null);store.set('s',null)};
+async function load(){
+  if(!S)return act('load');
+  const n=saves,r=await call('load');if(!r?.me||n!==saves||busy)return;
+  S=r;stash();if(!form&&!document.querySelector('#m details[open],#m :focus'))draw();
+}
 async function act(action,data,okText){
   if(busy)return;busy=true;document.querySelectorAll('button').forEach(b=>b.disabled=true);
-  try{const r=await call(action,data);if(r&&r.me){S=r;form=null;if(okText)say(okText)}return r}
+  try{const r=await call(action,data);if(r&&r.me){S=r;saves++;stash();form=null;if(okText)say(okText)}return r}
   finally{busy=false;document.querySelectorAll('button').forEach(b=>b.disabled=false);if(!form)draw()}
 }
 const who=id=>S.people.find(p=>p.id===id)?.name||'';
@@ -506,7 +514,7 @@ document.addEventListener('pointerup',()=>pen=null);
 document.addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(b.id==='lang'){hi=!hi;store.set('l',hi?'hi':'en');return draw()}
-  if(b.id==='ref'||d.a==='retry')return act('load');
+  if(b.id==='ref'||d.a==='retry')return load();
   switch(d.a){
    case'tab':tab=d.k;form=null;sure=null;find='';if(tab==='perf'){pf=null;pl=''}draw();scrollTo(0,0);if(tab==='perf')showPerf('week');break;
    case'pf':pl='';showPerf(d.k);break;case'plist':pl=pl===d.id?'':d.id;draw();break;
@@ -573,9 +581,10 @@ document.addEventListener('click',async e=>{
    case'camYes':camDone(true);break;case'camNo':camDone(false);break;
    case'out':{let g;$('#wait').hidden=false;try{g=await place()}catch{noPlace();break}finally{$('#wait').hidden=true}act('checkOut',{id:d.id,...g},t('Checked out','Check-out हो गया'));break}
    case'photo':{const r=await call('photo',{id:d.id});if(r?.photo){const i=new Image();i.className='ph';i.alt='';i.src='data:image/jpeg;base64,'+r.photo;b.closest('.c').append(i);b.remove()}break}
-   case'logout':await call('logout');token=null;store.set('t',null);S=null;tab='home';draw();break;
+   case'logout':await call('logout');forget();tab='home';draw();break;
   }
 });
 if(store.get('th'))document.documentElement.dataset.th='dark';$('#lg').src=LOGO;$('#wv').innerHTML=LINES.replaceAll('tlw','tla').replace('class="wl"','');
-draw();if(token)act('load');
+if(token)try{const x=JSON.parse(store.get('s'));if(x?.me&&x.today===today())S=x}catch{}
+draw();if(token)load();
 </script></body></html>
