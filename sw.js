@@ -6,7 +6,7 @@ const key=async()=>{const r=await (await caches.open('key')).match('./key');retu
 self.addEventListener('push',e=>e.waitUntil((async()=>{
   let text='';try{const token=await key();if(token){const c=new AbortController();setTimeout(()=>c.abort(),12000);text=(await (await fetch(API,{method:'POST',signal:c.signal,body:JSON.stringify({action:'news',token,data:{}})})).json()).text||''}}catch{}
   text=text||'Something new for you. Open the app.';
-  await self.registration.showNotification('Trulux',{body:text,icon:'icon-192.png',badge:'badge.png',tag:text,renotify:true});
+  await self.registration.showNotification('Trulux',{body:text,icon:'icon-192.png',badge:'badge.png',tag:text,renotify:true,silent:false,vibrate:[300,150,300],timestamp:Date.now()});
   for(const w of await clients.matchAll({type:'window'}))w.postMessage('new');
 })()));
 self.addEventListener('notificationclick',e=>{e.notification.close();e.waitUntil((async()=>{const w=(await clients.matchAll({type:'window',includeUncontrolled:true}))[0];if(w){const go=/^Weekly team report/.test(e.notification.body)?'report':'new';w.postMessage(go);return w.focus()}return clients.openWindow('./')})())});
